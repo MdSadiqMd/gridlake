@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Data lake: only bulky payloads that `just setup` (scripts/setup.sh) re-downloads byte-identically from the
+# URL in the manifest, and the two largest derived Silver tables, which `arborum silver` rebuilds.
+# Kept in git: the manifest, raw IEX and holiday files, GFS listings, ERA5 store metadata, boundary metadata
+# (these change at the source, so they cannot be re-downloaded identically), the other Silver tables and Gold.
+data/bronze/era5_arco/**/*.blosc
+data/bronze/gfs/**/*.grib2
+data/bronze/gfs/**/*.idx
+data/bronze/geoboundaries/**/*.geojson
+data/silver/weather_grid_hourly.parquet
+data/silver/weather_cell_hourly.parquet
+data/.lock
+data/gold/.*.tmp
