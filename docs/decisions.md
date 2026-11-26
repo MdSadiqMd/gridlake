@@ -1,0 +1,42 @@
+# Decisions
+
+- What we did: Took Part B Option 2 (weather) with Tamil Nadu, Sikkim and Rajasthan, delivery week 2026-11-11..17.
+  - What it solves: Meets the coastal-city and small/hilly rules; weather drives demand and wind/solar output block by block; the week is the latest fully covered by ERA5T.
+- What we did: IEX window 2026-08-24..2026-11-21 plus 7 lookback days kept only for lag features.
+  - What it solves: Latest 90 days whose T+2 curtailment revisions were already out; Gold has no null lags on day one and still has exactly 8,640 rows.
+- What we did: Used IEX's own JSON API (market-snapshot, area-price, area-volume, bid-areas page), fetched one delivery day per request.
+  - What it solves: Exchange figures without manual Excel exports; per-day files mirror a daily pipeline and make revisions visible per day.
+- What we did: Target = snapshot MCP; area prices/volumes kept separately with mismatch flags; FSV and area tables treated as public only from D+3.
+  - What it solves: Area endpoints sum to FSV (post-curtailment) where it differs from MCV, so they are not what the auction cleared; avoids leaking T+2 information into features.
+- What we did: Decision time D-1 10:00 IST (bidding opens) for every feature.
+  - What it solves: One explicit leakage rule taken from IEX's official timeline (bidding 10:00-11:00, results by 13:00).
+- What we did: GFS 0.25 deg archived forecasts (18Z D-2, 00Z D-1, 06Z D-1 runs) with S3 LastModified as publication time; ERA5 via public ARCO zarr.
+  - What it solves: Hourly forecasts with verifiable issue and publication times; ECMWF open data arrives after bidding and is 3-hourly; ARCO needs no credentials.
+- What we did: Bronze = content-addressed immutable files + append-only manifest; Silver keeps all versions; `as_of` selects whole files by system time.
+  - What it solves: Keeps revised files, never mixes versions, and reproduces any past Gold build.
+- What we did: Grid-to-district by true-area overlap (EPSG:6933) x ERA5 land fraction; states = union of districts; wind speed and RH per cell before averaging.
+  - What it solves: Districts smaller than a cell still get values; sea-dominated coastal cells count less; state and district summaries stay consistent.
+- What we did: Gold weather = state means from the latest run published before the decision time, linearly interpolated to block midpoints; null (not imputed) outside the week; ERA5 kept out of Gold.
+  - What it solves: No look-ahead; no fabricated values; reanalysis (available ~5 days late) cannot leak into training.
+- What we did: All-India holiday flag = dates on both published regional DoPT holiday lists.
+  - What it solves: Uses only official, pre-announced dates; regional-only holidays are recorded but not used nationally.
+- What we did: Corrected two earlier entries: the IEX window is "a recent 90 days" (22-23 Nov had also cleared T+2 by fetch time), and ECMWF is unused only for its 00Z run of D-1 (its 12Z/18Z D-2 runs are public before the decision time and could be added).
+  - What it solves: Keeps the log accurate without rewriting history.
+- What we did: Gold rebuilds select every input (IEX tables and the versioned weather grid) by system time `as_of`; past rebuilds go to their own folder and are never promoted; per-row feature publication times come from the rows actually joined.
+  - What it solves: Earlier forecasts stay reproducible after corrections, and the leakage check can actually fail (a same-day lag is caught).
+- What we did: Made the manifest, raw IEX and holiday files, Silver and Gold git-trackable (not ignored); weather and boundary payloads (~5.6 GB) are re-fetched, and Bronze treats manifest entries without a file as missing.
+  - What it solves: A fresh clone can rebuild every layer and keeps the exchange evidence in git.
+- What we did: Reinterpreted the FSV and area-price differences as market splitting (the first unconstrained matching vs the final constrained results), not curtailment. FSV gaps occur on exactly the 29 congestion days; MCP lies inside the area-price range in 98% of congested blocks.
+  - What it solves: Gives the right answer to "what does MCP represent": the national unconstrained reference price, which is the settlement price on days without congestion. The D+3 availability of FSV and area tables stays, as a deliberately conservative rule.
+- What we did: `bronze.store` writes identical bytes back to the original path of a version whose file is absent (manifest flag `restored`) instead of creating a new version; boundaries are restored from the snapshot URL in the manifest; one-shot `scripts/setup.sh` + `justfile` (`just`) fetch, rebuild Silver, check and test.
+  - What it solves: On a fresh clone, re-downloaded payloads used to become new versions with today's retrieval time, so `gold --as-of` of the committed build found no GFS data. Now a fresh clone reproduces the committed Gold exactly.
+- What we did: Git ignores only the bulky re-downloadable payloads (GRIB, zarr chunks, boundary polygons) and the two largest derived Silver tables; the GFS listings, ERA5 `.zmetadata` and geoBoundaries metadata are committed.
+  - What it solves: Repo shrinks from ~134 MB to ~37 MB; the metadata files change at the source daily, so they could never be re-downloaded byte-identically.
+- What we did: Corrected the earlier "98%" entry: MCP lies inside the area-price range in 356 of 365 congested blocks (97.5%); the counts are now generated in reports/part_a_quality.md. Added a test that injects a missing block, a conflicting duplicate, a null and a fully absent series into the completeness flagger.
+  - What it solves: No hand-typed statistic to drift; the Part A flagging requirement is proven by a test, not only by zero flags on clean data.
+- What we did: Found while making the explainer videos that `gold` publishes before `check` runs, and that the simulated GFS revision was only an in-memory selection test. `docs/operations.md` (line 14 and the correction section) overstates both; not yet fixed in code or docs.
+  - What it solves: Stops a wrong claim reaching Interview 1; the fix is to check a build before promoting it.
+- What we did: Added ruff as a dev dependency, `line-length = 120` in pyproject, and `just fmt` (`ruff format`); formatted all Python files.
+  - What it solves: One consistent style without a large reflow (code was already written to ~120 columns).
+- What we did: `arborum gold` now runs the Gold table checks (`gold.validate`, shared with `arborum check`) on each new build and promotes it only if they pass; a failing build stays in its own folder and the command exits non-zero. Removed the claim in `docs/operations.md` about a simulated GFS revision that was never implemented.
+  - What it solves: Closes the gap noted above: a bad build can no longer replace the published Gold table, and the docs no longer claim what the code does not do.

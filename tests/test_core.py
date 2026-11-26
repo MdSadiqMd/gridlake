@@ -186,6 +186,16 @@ def test_interpolation_to_block_midpoints():
         pass
 
 
+def test_gold_validation_blocks_a_bad_build():
+    g = pd.read_parquet(Path(__file__).parents[1] / "data/gold/mcp_gold.parquet")
+    assert all(ok for _, ok, _ in gold.validate(g))
+    leaky = g.copy()
+    leaky.loc[0, "feature_available_at_max_utc"] = leaky.loc[0, "decision_time_utc"] + pd.Timedelta(minutes=1)
+    short = g.drop(index=0)
+    for bad in (leaky, short):
+        assert not all(ok for _, ok, _ in gold.validate(bad))  # pipeline.gold_build would not promote it
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -41,8 +41,12 @@ def gold_build(as_of=None) -> str:
     # Always record a concrete as_of so the build can be reproduced later, even after new versions arrive.
     as_of = pd.Timestamp.now(tz="UTC").floor("s") if as_of is None else as_of
     g, meta = gold.build(as_of)
-    build_id = gold.write(g, meta, promote)
+    failed = [f"{name} ({detail})" for name, ok, detail in gold.validate(g) if not ok]
+    # A failing build is still written to its own folder for inspection, but never replaces the current table.
+    build_id = gold.write(g, meta, promote and not failed)
     gold.report_dictionary()
+    if failed:
+        raise SystemExit(f"gold build {build_id} failed validation, not promoted:\n  " + "\n  ".join(failed))
     return build_id
 
 

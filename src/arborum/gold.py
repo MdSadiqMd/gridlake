@@ -312,6 +312,35 @@ def build(as_of) -> tuple[pd.DataFrame, dict]:
     return g, meta
 
 
+def validate(g: pd.DataFrame) -> list[tuple[str, bool, str]]:
+    """Table-level checks: run on a new build before it is promoted, and by `arborum check` on the published one."""
+    n_days = len(iex_days(with_lookback=False))
+    target = ["y_mcp_rs_mwh", "y_mcv_mw", "mcp_lag1d", "mcp_lag7d"]
+    leak = g[g["feature_available_at_max_utc"] > g["decision_time_utc"]]
+    wx = g[g["has_weather_forecast"]]
+    fc_cols = [c for c in g.columns if c.startswith("fc_")]
+    return [
+        (
+            "gold: 8,640 rows = 90 days x 96 blocks, unique",
+            len(g) == n_days * BLOCKS_PER_DAY and not g.duplicated(["delivery_date", "block"]).any(),
+            f"{len(g)} rows",
+        ),
+        (
+            "gold: target and lag features complete",
+            g[target].notna().all().all(),
+            repr(g[target].isna().sum().to_dict()),
+        ),
+        ("gold: every feature was public before the decision time (no leakage)", leak.empty, f"{len(leak)} rows"),
+        (
+            "gold: 7 x 96 = 672 rows with complete forecasts; none outside the window",
+            len(wx) == len(weather_days()) * BLOCKS_PER_DAY
+            and wx[fc_cols].notna().all().all()
+            and g.loc[~g["has_weather_forecast"], fc_cols].isna().all().all(),
+            f"{len(wx)} rows",
+        ),
+    ]
+
+
 def write(g: pd.DataFrame, meta: dict, promote: bool) -> str:
     """Write an immutable build folder; ``promote`` also atomically replaces the current Gold files.
 

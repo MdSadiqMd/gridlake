@@ -7,7 +7,7 @@ import json
 import pandas as pd
 
 from arborum import bronze, gold, iex
-from arborum.config import BLOCKS_PER_DAY, BRONZE, ERA5_STATIC, ERA5_VARS, GOLD, REPORTS, SILVER, iex_days, weather_days
+from arborum.config import BRONZE, ERA5_STATIC, ERA5_VARS, GOLD, REPORTS, SILVER, iex_days, weather_days
 from arborum.era5 import hours_needed
 from arborum.gfs import plan
 from arborum.holidays import SOURCES as HOLIDAY_SOURCES
@@ -167,28 +167,8 @@ def run() -> bool:
 
     g = pd.read_parquet(GOLD / "mcp_gold.parquet")
     meta = json.loads((GOLD / "build.json").read_text())
-    n_days = len(iex_days(with_lookback=False))
-    check(
-        "gold: 8,640 rows = 90 days x 96 blocks, unique",
-        len(g) == n_days * BLOCKS_PER_DAY and not g.duplicated(["delivery_date", "block"]).any(),
-        f"{len(g)} rows",
-    )
-    check(
-        "gold: target and lag features complete",
-        g[["y_mcp_rs_mwh", "y_mcv_mw", "mcp_lag1d", "mcp_lag7d"]].notna().all().all(),
-        g[["y_mcp_rs_mwh", "y_mcv_mw", "mcp_lag1d", "mcp_lag7d"]].isna().sum().to_dict().__repr__(),
-    )
-    leak = g[g["feature_available_at_max_utc"] > g["decision_time_utc"]]
-    check("gold: every feature was public before the decision time (no leakage)", leak.empty, f"{len(leak)} rows")
-    wx = g[g["has_weather_forecast"]]
-    fc_cols = [c for c in g.columns if c.startswith("fc_")]
-    check(
-        "gold: 7 x 96 = 672 rows with complete forecasts; none outside the window",
-        len(wx) == len(weather_days()) * BLOCKS_PER_DAY
-        and wx[fc_cols].notna().all().all()
-        and g.loc[~g["has_weather_forecast"], fc_cols].isna().all().all(),
-        f"{len(wx)} rows",
-    )
+    for name, ok, detail in gold.validate(g):
+        check(name, ok, detail)
     check(
         "gold: published file matches its build record",
         hashlib.sha256((GOLD / "mcp_gold.parquet").read_bytes()).hexdigest() == meta["gold_sha256"],
