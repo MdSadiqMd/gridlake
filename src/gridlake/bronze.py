@@ -18,7 +18,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from arborum.config import BRONZE, UTC, USER_AGENT
+from gridlake.config import BRONZE, UTC, USER_AGENT
 
 MANIFEST = BRONZE / "manifest.jsonl"
 _lock = threading.Lock()

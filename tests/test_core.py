@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import box
 
-from arborum import boundaries, bronze, gold, iex, weather
-from arborum.config import UTC, weather_valid_hours
+from gridlake import boundaries, bronze, gold, iex, weather
+from gridlake.config import UTC, weather_valid_hours
 
 
 def test_block_numbering():
@@ -154,7 +154,7 @@ def test_point_in_time_run_selection():
 
 
 def test_lag_publication_times_catch_leakage():
-    from arborum.config import decision_time_utc, results_published_utc
+    from gridlake.config import decision_time_utc, results_published_utc
 
     days = [date(2026, 11, 10), date(2026, 11, 11)]
     n = pd.DataFrame(

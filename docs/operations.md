@@ -7,11 +7,11 @@ the DAM results are final (13:00 IST), and once more after IEX's T+2 upload of r
 ## Daily sequence
 
 ```bash
-uv run arborum fetch iex --days <D-3>:<D+1> --refresh   # new auction (D+1) and re-check of the T+2 window
-uv run arborum fetch gfs                               # new runs (also era5, boundaries, holidays as needed)
-uv run arborum silver                                  # rebuild Silver + reports from Bronze
-uv run arborum gold || alert                           # new build in data/gold/builds/<id>; promoted only if valid
-uv run arborum check || alert                          # validate every layer of the promoted lake
+uv run gridlake fetch iex --days <D-3>:<D+1> --refresh   # new auction (D+1) and re-check of the T+2 window
+uv run gridlake fetch gfs                               # new runs (also era5, boundaries, holidays as needed)
+uv run gridlake silver                                  # rebuild Silver + reports from Bronze
+uv run gridlake gold || alert                           # new build in data/gold/builds/<id>; promoted only if valid
+uv run gridlake check || alert                          # validate every layer of the promoted lake
 ```
 
 `gold` runs the Gold table checks (row count, complete targets and lags, no leakage, forecast coverage) on the
@@ -19,7 +19,7 @@ new build before promoting it. A failing build is kept in its own folder for ins
 left untouched, and the command exits non-zero. `check` then validates Bronze, Silver and the published Gold.
 
 Moving the window forward means changing the dates in `config.py`. In production they would be arguments,
-but the assignment fixes the window, so they are constants here.
+but this project studies one fixed window, so they are constants here.
 
 ## How new files are detected
 
@@ -43,7 +43,7 @@ but the assignment fixes the window, so they are constants here.
 There are three independent nets, each built from config rather than from the data, so a silently absent day
 is still caught:
 
-1. **Watermark:** `arborum check` compares the logical keys the window requires (every day x endpoint, GFS run
+1. **Watermark:** `gridlake check` compares the logical keys the window requires (every day x endpoint, GFS run
    x lead, ERA5 hour) with the manifest. Anything absent fails the check.
 2. **Grid completeness:** the Silver quality step builds the expected 96 blocks for every day of every series
    (national plus 13 areas for price and for volume). It flags `missing_interval`, `duplicate_interval`,
@@ -59,7 +59,7 @@ is still caught:
     under a real name.
   - The manifest line is appended only after the rename, and an unreadable last manifest line is skipped with
     a warning.
-  - A file renamed but not yet recorded shows up as an orphan in `arborum check`.
+  - A file renamed but not yet recorded shows up as an orphan in `gridlake check`.
   - Re-running `fetch` downloads only what the manifest lacks.
 - **Builds:**
   - Silver and Gold are rebuilt from Bronze every run, so a failed build is fixed by re-running it.
@@ -82,7 +82,7 @@ This lake keeps two clocks:
   - For ERA5, our retrieval time.
 
   Features in Gold must satisfy `available_at <= decision time`. Gold records the latest one per row in
-  `feature_available_at_max_utc`, and `arborum check` asserts it.
+  `feature_available_at_max_utc`, and `gridlake check` asserts it.
 - **System time (`retrieved_at_utc`):** when *our lake* first held a version.
   `gold --as-of T` uses, for every source object, the newest version retrieved at or before T, which
   reproduces exactly what a forecast made at T saw.
@@ -92,11 +92,11 @@ A correction (IEX re-publishes a day, or ERA5T becomes final ERA5) flows like th
 1. `fetch --refresh` stores the new bytes as a new version. The old file stays untouched.
 2. `silver` keeps rows from *all* versions, each tagged with `source_file_id` and `retrieved_at_utc`.
 3. `gold` (default `as_of` = now) picks the corrected version, and a new build folder is written.
-4. The build that produced an old forecast is rebuilt with `arborum gold --as-of <its as_of>` into a new
+4. The build that produced an old forecast is rebuilt with `gridlake gold --as-of <its as_of>` into a new
    folder, without touching the current table.
    - For IEX tables and the weather grid, it selects the versions held at that time, and the weather summaries
      are recomputed from them.
-   - `arborum check` rebuilds the current build this way and compares the table with the stored one.
+   - `gridlake check` rebuilds the current build this way and compares the table with the stored one.
    - No real source revision happened during this work, so the versioning path is shown by
      `tests/test_core.py::test_bronze_versions_and_as_of_with_revert` (a file revised and then reverted: each
      `as_of` selects the version held at that time).
@@ -118,7 +118,7 @@ downloads whatever the manifest lists but the disk lacks, then rebuilds Silver a
 - **Why the small metadata files are committed:** the ERA5 `.zmetadata` and the geoBoundaries API response
   change daily, so a re-download could never match the recorded sha256.
 - **When a source changed meanwhile:** the new bytes become a new version, and the old version stays listed
-  but absent, so `arborum check` fails on it. This will happen to ERA5 once ERA5T becomes final ERA5 (2-3
+  but absent, so `gridlake check` fails on it. This will happen to ERA5 once ERA5T becomes final ERA5 (2-3
   months later). Gold does not use ERA5, but the lost version can only be recovered from a copy of Bronze,
   which a production lake would keep in object storage.
 
@@ -130,8 +130,8 @@ as features.
 
 ## Producing tomorrow's feature row (daily inference)
 
-The assignment fixes a 90-day training window, so `config.py` holds fixed dates. Gold is a training table,
-and `arborum check` requires every target to be present. A production forecaster also needs the row for
+The project uses a fixed 90-day training window, so `config.py` holds fixed dates. Gold is a training table,
+and `gridlake check` requires every target to be present. A production forecaster also needs the row for
 delivery day D+1 at D 10:00 IST, before its target exists. What changes:
 
 1. **Window as arguments:** replace the fixed dates with a `--through` delivery date (training) plus an

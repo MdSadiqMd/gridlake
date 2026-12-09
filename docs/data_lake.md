@@ -13,7 +13,7 @@ All layers are local files. Silver and Gold are Parquet, and Gold is also writte
 
 | Data | Source | Why this one |
 |---|---|---|
-| MCP, MCV, bids, FSV, congestion (15 min and hourly) | IEX JSON API behind the official market-data pages (`/api/v1/dam/market-snapshot`) | The exchange's own figures for the auction itself. The undocumented API returns the same numbers as the "Market Snapshot" page the assignment links to. |
+| MCP, MCV, bids, FSV, congestion (15 min and hourly) | IEX JSON API behind the official market-data pages (`/api/v1/dam/market-snapshot`) | The exchange's own figures for the auction itself. The undocumented API returns the same numbers as the public "Market Snapshot" page. |
 | Area prices and area volumes | `/api/v1/dam/area-price`, `/api/v1/dam/area-volume` | Same publisher. Area volumes exist only through this endpoint, not on the DAM page menu. |
 | Bid area -> states | IEX bid-areas page (HTML) | The official mapping. It is used to name each area and link the weather states to their bid areas. |
 | Reanalysis | ERA5 (ECMWF), via Google's public ARCO-ERA5 zarr copy | The standard hourly global reanalysis, 0.25 deg. Has 2 m temperature and dew point, 10 m and 100 m wind and a fractional land-sea mask. No account is needed (the ECMWF CDS API needs one). |
@@ -56,7 +56,7 @@ All layers are local files. Silver and Gold are Parquet, and Gold is also writte
 | `iex/dam_area_price/<date>`, `iex/dam_area_volume/<date>` | 13-area prices / buy and sell volumes for one day |
 | `iex/bid_areas_page` | The bid-area -> states HTML page |
 | `iex/dam_product_page`, `iex/dam_timeline_diagram` | DAM product page and its timeline diagram (source of the decision time) |
-| `iex/dam_snapshot_page/2026-11-11` | The public Market Snapshot page for one day; `arborum check` confirms it equals the API rows |
+| `iex/dam_snapshot_page/2026-11-11` | The public Market Snapshot page for one day; `gridlake check` confirms it equals the API rows |
 | `gfs/<YYYYMMDDHH>/listing` | S3 listing of one run (publication times) |
 | `gfs/<run>/f<lead>.idx`, `gfs/<run>/f<lead>.grib2` | Index file and the 7 GRIB2 messages we need from one forecast step |
 | `era5_arco/_zmetadata`, `era5_arco/{latitude,longitude,time/<chunk>}` | Store metadata and coordinate chunks needed to decode and verify |
@@ -84,7 +84,7 @@ only, so versions are never mixed.
 | `iex_dam_area_price` | one block x one bid area, one version | delivery_date, block, bid_area, source_file_id, retrieved_at_utc | final constrained prices; `available_at_utc` = D+3 (conservative) |
 | `iex_dam_area_volume` | one block x one bid area, one version | delivery_date, block, bid_area, source_file_id, retrieved_at_utc | cleared buy and sell MW per area |
 | `iex_bid_areas` | one bid area | bid_area | region and states covered |
-| `iex_quality_flags` | one detected issue | series, field, delivery_date, block, issue, source_file_id | severity error / warn / info; see reports/part_a_quality.md |
+| `iex_quality_flags` | one detected issue | series, field, delivery_date, block, issue, source_file_id | severity error / warn / info; see reports/iex_quality.md |
 | `holidays` | one holiday date | date | `scope` = all_india (on both lists) or regional_only |
 | `regions` | one district or state polygon | region_level, region_id | district id = geoBoundaries shapeID; state id = tn / sk / rj; state = union of its districts |
 | `grid_cells_static` | one 0.25 deg grid point near the states | lat, lon | land fraction `lsm` (ERA5), `elevation_m` from surface geopotential |
@@ -110,8 +110,8 @@ only, so versions are never mixed.
 ### Missing and overlapping records
 
 - **Missing:** never filled. A missing block or value becomes a flag row (`missing_interval`,
-  `missing_value`), and Gold leaves it null so `arborum check` fails. In the 90-day window there are none: see
-  reports/part_a_quality.md.
+  `missing_value`), and Gold leaves it null so `gridlake check` fails. In the 90-day window there are none: see
+  reports/iex_quality.md.
 - **Duplicates inside one file:** flagged `duplicate_interval` (error), with a note on whether the values
   conflict. None were found.
 - **Overlap across versions** (the same day fetched twice): resolved per file by `as_of`, which never mixes
@@ -147,7 +147,7 @@ only, so versions are never mixed.
 - **Reproducibility:** every build has an `as_of` system time and writes
   `data/gold/builds/<as_of>_<code hash>/` with the table and `build.json` (input file hashes, code hash,
   output hash, GFS run per day).
-  - `arborum gold --as-of <t>` rebuilds an earlier build into its own folder. It does not replace the current
+  - `gridlake gold --as-of <t>` rebuilds an earlier build into its own folder. It does not replace the current
     table.
   - For every source file, IEX and weather alike, the rebuild uses the version the lake held at `t`: the
     weather summaries are recomputed from the versioned grid.

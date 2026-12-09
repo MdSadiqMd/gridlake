@@ -1,5 +1,5 @@
 [project]
-name = "arborum"
+name = "gridlake"
 version = "0.1.0"
 description = "Bronze/Silver/Gold data lake for forecasting the IEX Day-Ahead Market clearing price (MCP)"
 authors = [
@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
-arborum = "arborum.cli:main"
+gridlake = "gridlake.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.8,<0.13.0"]

@@ -2,7 +2,7 @@
 
 **The row:** delivery day 2026-11-11, block 75 (18:30-18:45 IST, the evening ramp). It sits inside the
 weather week and is one of only four congested blocks that week. Reproduce every number below with
-`uv run arborum trace 2026-11-11 75 <column>` and the `lookup` command at the end.
+`uv run gridlake trace 2026-11-11 75 <column>` and the `lookup` command at the end.
 
 ## 1. The auction behind the target
 
@@ -27,8 +27,8 @@ weather week and is one of only four congested blocks that week. Reproduce every
   Rs 6,040.06. Kerala could not import enough over the constrained corridor, so it cleared higher.
   - The snapshot MCP of 6,500.71 lies between the two area prices. It comes from the first, unconstrained
     matching, before the corridor check split the market (see market.md, "What MCP and MCV represent").
-  - Trades in this block settled at their area's ACP. MCP is the national reference price that the
-    assignment asks to forecast.
+  - Trades in this block settled at their area's ACP. MCP is the national reference price this
+    project forecasts.
 
 ## 2. Lagged market features (known at decision time)
 
@@ -58,7 +58,7 @@ weather week and is one of only four congested blocks that week. Reproduce every
 ## 4. The same hour at a point: Chennai Central
 
 ```
-uv run arborum lookup 13.0827 80.2707 2026-11-11T13:00Z --source gfs --run 2026-11-10T00:00Z
+uv run gridlake lookup 13.0827 80.2707 2026-11-11T13:00Z --source gfs --run 2026-11-10T00:00Z
                                      t2m_c  d2m_c  rh2m_pct  ws10_ms  ws100_ms
 bilinear                             26.57  21.36     73.18     5.91      7.92
 nearest (13.0, 80.25) lsm=0.60       26.90  21.36     71.71     6.17      7.97

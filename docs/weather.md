@@ -1,6 +1,6 @@
-# Part B, Option 2: weather
+# Weather
 
-Numbers quoted here come from [reports/part_b_weather.md](reports/part_b_weather.md), which `arborum silver`
+Numbers quoted here come from [reports/weather_coverage.md](reports/weather_coverage.md), which `gridlake silver`
 regenerates.
 
 ## Choices
@@ -116,7 +116,7 @@ These caveats change district labels, not state totals.
 - **Tables:** `weather_region_hourly` holds one row per (source, run, valid hour, district or state) with
   `t2m_c`, `d2m_c`, `rh2m_pct`, `ws10_ms`, `ws100_ms`, u/v means, `n_cells`, lineage and `available_at_utc`.
   `weather_cell_hourly` holds the per-cell values.
-- **Lookup:** `uv run arborum lookup <lat> <lon> <UTC hour> [--source gfs --run <init>]` returns three
+- **Lookup:** `uv run gridlake lookup <lat> <lon> <UTC hour> [--source gfs --run <init>]` returns three
   values:
   - bilinear interpolation of the 4 surrounding grid points
   - the nearest grid point

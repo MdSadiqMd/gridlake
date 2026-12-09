@@ -15,8 +15,8 @@ from datetime import datetime, timedelta
 import numpy as np
 import pandas as pd
 
-from arborum import bronze, iex, weather
-from arborum.config import (
+from gridlake import bronze, iex, weather
+from gridlake.config import (
     BLOCKS_PER_DAY,
     DAM_PRICE_CAP,
     GOLD,
@@ -31,7 +31,7 @@ from arborum.config import (
     weather_days,
     weather_valid_hours,
 )
-from arborum.gfs import runs_for
+from gridlake.gfs import runs_for
 
 WEATHER_FEATURES = {"t2m_c": "degC", "rh2m_pct": "%", "ws10_ms": "m/s", "ws100_ms": "m/s"}
 
@@ -122,7 +122,7 @@ COLUMNS = {
 
 def code_hash() -> str:
     h = hashlib.sha256()
-    for p in sorted((ROOT / "src" / "arborum").glob("*.py")):
+    for p in sorted((ROOT / "src" / "gridlake").glob("*.py")):
         h.update(p.name.encode() + p.read_bytes())
     return h.hexdigest()
 
@@ -313,7 +313,7 @@ def build(as_of) -> tuple[pd.DataFrame, dict]:
 
 
 def validate(g: pd.DataFrame) -> list[tuple[str, bool, str]]:
-    """Table-level checks: run on a new build before it is promoted, and by `arborum check` on the published one."""
+    """Table-level checks: run on a new build before it is promoted, and by `gridlake check` on the published one."""
     n_days = len(iex_days(with_lookback=False))
     target = ["y_mcp_rs_mwh", "y_mcv_mw", "mcp_lag1d", "mcp_lag7d"]
     leak = g[g["feature_available_at_max_utc"] > g["decision_time_utc"]]

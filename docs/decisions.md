@@ -1,7 +1,7 @@
 # Decisions
 
-- What we did: Took Part B Option 2 (weather) with Tamil Nadu, Sikkim and Rajasthan, delivery week 2026-11-11..17.
-  - What it solves: Meets the coastal-city and small/hilly rules; weather drives demand and wind/solar output block by block; the week is the latest fully covered by ERA5T.
+- What we did: Chose weather as the second source, with Tamil Nadu, Sikkim and Rajasthan, delivery week 2026-11-11..17.
+  - What it solves: Covers a coastal city (Chennai) and a small hilly state (Sikkim); weather drives demand and wind/solar output block by block; the week is the latest fully covered by ERA5T.
 - What we did: IEX window 2026-08-24..2026-11-21 plus 7 lookback days kept only for lag features.
   - What it solves: Latest 90 days whose T+2 curtailment revisions were already out; Gold has no null lags on day one and still has exactly 8,640 rows.
 - What we did: Used IEX's own JSON API (market-snapshot, area-price, area-volume, bid-areas page), fetched one delivery day per request.
@@ -32,11 +32,13 @@
   - What it solves: On a fresh clone, re-downloaded payloads used to become new versions with today's retrieval time, so `gold --as-of` of the committed build found no GFS data. Now a fresh clone reproduces the committed Gold exactly.
 - What we did: Git ignores only the bulky re-downloadable payloads (GRIB, zarr chunks, boundary polygons) and the two largest derived Silver tables; the GFS listings, ERA5 `.zmetadata` and geoBoundaries metadata are committed.
   - What it solves: Repo shrinks from ~134 MB to ~37 MB; the metadata files change at the source daily, so they could never be re-downloaded byte-identically.
-- What we did: Corrected the earlier "98%" entry: MCP lies inside the area-price range in 356 of 365 congested blocks (97.5%); the counts are now generated in reports/part_a_quality.md. Added a test that injects a missing block, a conflicting duplicate, a null and a fully absent series into the completeness flagger.
-  - What it solves: No hand-typed statistic to drift; the Part A flagging requirement is proven by a test, not only by zero flags on clean data.
+- What we did: Corrected the earlier "98%" entry: MCP lies inside the area-price range in 356 of 365 congested blocks (97.5%); the counts are now generated in reports/iex_quality.md. Added a test that injects a missing block, a conflicting duplicate, a null and a fully absent series into the completeness flagger.
+  - What it solves: No hand-typed statistic to drift; the completeness flagging is proven by a test, not only by zero flags on clean data.
 - What we did: Found while making the explainer videos that `gold` publishes before `check` runs, and that the simulated GFS revision was only an in-memory selection test. `docs/operations.md` (line 14 and the correction section) overstates both; not yet fixed in code or docs.
-  - What it solves: Stops a wrong claim reaching Interview 1; the fix is to check a build before promoting it.
+  - What it solves: Stops the docs making a wrong claim; the fix is to check a build before promoting it.
 - What we did: Added ruff as a dev dependency, `line-length = 120` in pyproject, and `just fmt` (`ruff format`); formatted all Python files.
   - What it solves: One consistent style without a large reflow (code was already written to ~120 columns).
-- What we did: `arborum gold` now runs the Gold table checks (`gold.validate`, shared with `arborum check`) on each new build and promotes it only if they pass; a failing build stays in its own folder and the command exits non-zero. Removed the claim in `docs/operations.md` about a simulated GFS revision that was never implemented.
+- What we did: `gridlake gold` now runs the Gold table checks (`gold.validate`, shared with `gridlake check`) on each new build and promotes it only if they pass; a failing build stays in its own folder and the command exits non-zero. Removed the claim in `docs/operations.md` about a simulated GFS revision that was never implemented.
   - What it solves: Closes the gap noted above: a bad build can no longer replace the published Gold table, and the docs no longer claim what the code does not do.
+- What we did: Renamed the project from arborum to gridlake (package, CLI, docs), removed the original brief's framing ("Part A/B", "the assignment") and renamed the reports to iex_quality.md and weather_coverage.md; added docs/problem.md.
+  - What it solves: The repo stands alone as a public personal project; earlier commits keep the old wording.

@@ -74,14 +74,14 @@ GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen/IND/{level
 IEX_API = "https://www.iexindia.com/api/v1/dam"
 IEX_BID_AREAS_PAGE = "https://www.iexindia.com/market-data/day-ahead-market/bid-areas"
 IEX_DAM_PRODUCT_PAGE = "https://www.iexindia.com/products/day-ahead-market"
-# The public "Market Snapshot" page the assignment links to; one day is kept to prove the API returns the same numbers.
+# The public "Market Snapshot" page; one day is kept to prove the API returns the same numbers.
 IEX_SNAPSHOT_PAGE = (
     "https://www.iexindia.com/market-data/day-ahead-market/market-snapshot?interval=ONE_FOURTH_HOUR"
     "&dp=SELECT_RANGE&showGraph=false&fromDate={d:%d-%m-%Y}&toDate={d:%d-%m-%Y}"
 )
 IEX_DAM_TIMELINE_IMAGE = "https://doc.iexindia.com/images/ccea7b56-b56d-4a25-87a9-98e79874b34c.png"
 
-USER_AGENT = "arborum-data-lake/0.1"
+USER_AGENT = "gridlake-data-lake/0.1"
 
 
 def iex_days(with_lookback: bool = True) -> list[date]:

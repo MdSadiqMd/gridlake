@@ -9,7 +9,7 @@ from datetime import date
 
 import pandas as pd
 
-from arborum import bronze
+from gridlake import bronze
 
 SOURCES = {
     "holidays/cgewcc_chennai_2026": "https://cag.gov.in/uploads/media/closed-holidays-2026-069d8a7adbcbbf0-13268503.pdf",

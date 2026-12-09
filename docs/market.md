@@ -62,12 +62,12 @@ The data points to two stages of the same auction, matching the timeline above. 
     highest area price, as an unconstrained price should. All 9 exceptions sit above the highest area price:
     5 by under Rs 1/MWh (rounding), 4 by Rs 11.56-74.89 (at most 2.8%), all on 2026-10-01..10-23. The
     whole-day re-solve described below could explain those 4, but that is not confirmed. The counts are
-    regenerated in reports/part_a_quality.md ("Market splitting").
+    regenerated in reports/iex_quality.md ("Market splitting").
 - **Why volume and price also change in blocks that were not congested:** after market splitting the whole
   day is solved again, and some bids link several blocks (block bids). This is a plausible mechanism, not
   confirmed. It would also explain why FSV can be *higher* than MCV.
 - **What that means for the target:**
-  - The assignment asks for the national MCP, and on 61 of 90 days it is the price everyone paid.
+  - The target is the national MCP, and on 61 of 90 days it is the price everyone paid.
   - In congested blocks, trades settle at their area's ACP, so MCP is the reference price for India, not the
     settlement price.
   - A model trader would also want the area price of their own bid area. The lake keeps both, and flags blocks

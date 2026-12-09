@@ -14,8 +14,8 @@ import numcodecs
 import numpy as np
 import pandas as pd
 
-from arborum import bronze
-from arborum.config import ARCO_ERA5, ERA5_STATIC, ERA5_VARS, UTC, weather_days, weather_valid_hours
+from gridlake import bronze
+from gridlake.config import ARCO_ERA5, ERA5_STATIC, ERA5_VARS, UTC, weather_days, weather_valid_hours
 
 EPOCH = datetime(1900, 1, 1, tzinfo=UTC)  # time/.zattrs: "hours since 1900-01-01 00:00:00"
 
@@ -85,7 +85,7 @@ def build_grid(cells: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     zrec = bronze.latest("era5_arco/_zmetadata")
     if zrec is None:
-        raise RuntimeError("ERA5 metadata not in Bronze: run `arborum fetch era5`")
+        raise RuntimeError("ERA5 metadata not in Bronze: run `gridlake fetch era5`")
     meta = json.loads(bronze.read(zrec))["metadata"]
     lat = _decode(bronze.read(bronze.latest("era5_arco/latitude")), meta["latitude/.zarray"])
     lon = _decode(bronze.read(bronze.latest("era5_arco/longitude")), meta["longitude/.zarray"])
@@ -110,7 +110,7 @@ def build_grid(cells: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     def recs(var: str, h: datetime) -> pd.DataFrame:
         key = f"era5_arco/{var}/{h:%Y-%m-%dT%H}"
         if key not in versions.groups:
-            raise RuntimeError(f"{key} not in Bronze: run `arborum fetch era5`")
+            raise RuntimeError(f"{key} not in Bronze: run `gridlake fetch era5`")
         return versions.get_group(key)
 
     frames = []

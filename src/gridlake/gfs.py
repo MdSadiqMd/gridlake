@@ -14,8 +14,8 @@ from datetime import date, datetime, timedelta
 import pandas as pd
 import xarray as xr
 
-from arborum import bronze
-from arborum.config import BRONZE, GFS_BUCKET, GFS_FIELDS, GFS_RUN_OFFSETS_H, UTC, weather_days, weather_valid_hours
+from gridlake import bronze
+from gridlake.config import BRONZE, GFS_BUCKET, GFS_FIELDS, GFS_RUN_OFFSETS_H, UTC, weather_days, weather_valid_hours
 
 S3_NS = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
 
@@ -134,7 +134,7 @@ def build_grid(cells: pd.DataFrame) -> pd.DataFrame:
         for lead in leads:
             key = f"gfs/{init:%Y%m%d%H}/f{lead:03d}.grib2"
             if key not in versions.groups:
-                raise RuntimeError(f"{key} not in Bronze: run `arborum fetch gfs`")
+                raise RuntimeError(f"{key} not in Bronze: run `gridlake fetch gfs`")
             for _, rec in versions.get_group(key).iterrows():
                 path = BRONZE / rec["path"]
                 for level in (2, 10, 100):

@@ -1,4 +1,4 @@
-"""Command line: `uv run arborum <command>`. Every step is idempotent and safe to re-run.
+"""Command line: `uv run gridlake <command>`. Every step is idempotent and safe to re-run.
 
 fetch <source>   download into Bronze (skips objects already held unless --refresh)
 silver           rebuild all Silver tables and reports from Bronze
@@ -13,7 +13,7 @@ import fcntl
 import sys
 from datetime import date, timedelta
 
-from arborum.config import DATA
+from gridlake.config import DATA
 
 
 def _days(spec: str) -> list[date]:
@@ -24,7 +24,7 @@ def _days(spec: str) -> list[date]:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(prog="arborum", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p = argparse.ArgumentParser(prog="gridlake", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch", help="download source files into Bronze")
     f.add_argument("source", choices=["iex", "era5", "gfs", "boundaries", "holidays", "all"])
@@ -54,10 +54,10 @@ def main() -> None:
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        raise SystemExit("another arborum run holds data/.lock; wait for it to finish") from None
+        raise SystemExit("another gridlake run holds data/.lock; wait for it to finish") from None
 
     if a.cmd == "fetch":
-        from arborum import boundaries, era5, gfs, holidays, iex
+        from gridlake import boundaries, era5, gfs, holidays, iex
 
         if a.source in ("iex", "all"):
             iex.fetch(days=a.days, refresh=a.refresh)
@@ -70,26 +70,26 @@ def main() -> None:
         if a.source in ("gfs", "all"):
             gfs.fetch(refresh=a.refresh)
     elif a.cmd == "silver":
-        from arborum import pipeline
+        from gridlake import pipeline
 
         pipeline.silver()
     elif a.cmd == "gold":
-        from arborum import pipeline
+        from gridlake import pipeline
 
         print("gold build", pipeline.gold_build(a.as_of))
     elif a.cmd == "check":
-        from arborum import checks
+        from gridlake import checks
 
         sys.exit(0 if checks.run() else 1)
     elif a.cmd == "trace":
-        from arborum import gold
+        from gridlake import gold
 
         print(gold.trace(a.date, a.block, a.column))
     elif a.cmd == "lookup":
         import pandas as pd
 
-        from arborum import weather
-        from arborum.config import SILVER
+        from gridlake import weather
+        from gridlake.config import SILVER
 
         cell = pd.read_parquet(SILVER / "weather_cell_hourly.parquet")
         static = pd.read_parquet(SILVER / "grid_cells_static.parquet")

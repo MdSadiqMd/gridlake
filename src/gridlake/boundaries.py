@@ -7,8 +7,8 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import box
 
-from arborum import bronze
-from arborum.config import GEOBOUNDARIES_API, STATES
+from gridlake import bronze
+from gridlake.config import GEOBOUNDARIES_API, STATES
 
 EQUAL_AREA = "EPSG:6933"  # WGS 84 / NSIDC EASE-Grid 2.0 Global: areas in m2 are true areas
 HALF = 0.125  # half of the 0.25 deg grid spacing
